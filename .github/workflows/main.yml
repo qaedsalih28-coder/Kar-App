@@ -32,8 +32,20 @@ jobs:
       - name: Set app name
         run: sed -i 's/android:label="[^"]*"/android:label="کارەکانم"/' android/app/src/main/AndroidManifest.xml
 
+      - name: Accept Android licenses
+        run: yes | flutter doctor --android-licenses || true
+
       - run: flutter pub get
-      - run: flutter build apk --release
+
+      - name: Build APK (retry on SDK download errors)
+        run: |
+          for i in 1 2 3; do
+            if flutter build apk --release; then exit 0; fi
+            echo "Attempt $i failed. Cleaning partial SDK downloads and retrying..."
+            rm -rf "$ANDROID_HOME/ndk" "$ANDROID_HOME/.temp" "$HOME/.android/cache"
+            sleep 10
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v4
         with:
